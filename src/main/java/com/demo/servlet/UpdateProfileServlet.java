@@ -1,7 +1,7 @@
+
 package com.demo.servlet;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -13,79 +13,107 @@ import javax.servlet.http.HttpSession;
 import com.demo.dao.FreelancerDAO;
 import com.demo.model.Freelancer;
 
-@WebServlet("/update-profile")
+@WebServlet("/updateProfile")
 public class UpdateProfileServlet extends HttpServlet {
 
-	private static final long serialVersionUID = 1L;
-	private final FreelancerDAO freelancerDAO = new FreelancerDAO();
+    private static final long serialVersionUID = 1L;
 
-	@Override
-	protected void doGet(HttpServletRequest req, HttpServletResponse resp)
-			throws ServletException, IOException {
-		Integer id = FreelancerRequestHelper.resolveFreelancerId(req);
-		if (id == null) {
-			resp.sendRedirect(req.getContextPath() + "/Login.jsp?msg=loginRequired");
-			return;
-		}
+    private FreelancerDAO dao;
 
-		try {
-			Freelancer f = freelancerDAO.getFreelancerById(id);
-			if (f == null) {
-				resp.sendRedirect(req.getContextPath() + "/dashboard?msg=notFound");
-				return;
-			}
-			req.setAttribute("freelancer", f);
-			req.setAttribute("loaded", Boolean.TRUE);
-			req.getRequestDispatcher("/ProfileForm.jsp").forward(req, resp);
-		} catch (SQLException e) {
-			throw new ServletException("Database error while loading edit profile form", e);
-		}
-	}
+    @Override
+    public void init() throws ServletException {
+        dao = new FreelancerDAO();
+    }
 
-	@Override
-	protected void doPost(HttpServletRequest req, HttpServletResponse resp)
-			throws ServletException, IOException {
-		Integer id = FreelancerRequestHelper.parsePositiveInt(req.getParameter("id"));
-		if (id == null) {
-			resp.sendRedirect(req.getContextPath() + "/dashboard?msg=notFound");
-			return;
-		}
+    @Override
+    protected void doPost(HttpServletRequest request,
+                          HttpServletResponse response)
+            throws ServletException, IOException {
 
-		Freelancer f = new Freelancer();
-		f.setId(id);
-		String validationError = FreelancerRequestHelper.populateFromRequest(req, f, false);
-		if (validationError != null) {
-			req.setAttribute("errorMessage", validationError);
-			req.setAttribute("freelancer", f);
-			req.setAttribute("loaded", Boolean.TRUE);
-			req.getRequestDispatcher("/ProfileForm.jsp").forward(req, resp);
-			return;
-		}
+        request.setCharacterEncoding("UTF-8");
 
-		try {
-			if (freelancerDAO.emailExistsForOtherId(f.getEmail(), f.getId())) {
-				req.setAttribute("errorMessage", "Another account already uses this email address.");
-				req.setAttribute("freelancer", f);
-				req.setAttribute("loaded", Boolean.TRUE);
-				req.getRequestDispatcher("/ProfileForm.jsp").forward(req, resp);
-				return;
-			}
+        HttpSession session = request.getSession(false);
 
-			if (freelancerDAO.updateFreelancer(f)) {
-				HttpSession session = req.getSession(false);
-				if (session != null) {
-					Object userObj = session.getAttribute("loggedInUser");
-					if (userObj instanceof Freelancer && ((Freelancer) userObj).getId() == f.getId()) {
-						f.setPassword(null);
-						session.setAttribute("loggedInUser", f);
-					}
-				}
-				resp.sendRedirect(req.getContextPath() + "/profile?id=" + f.getId() + "&msg=updated");
-			} else {
-				resp.sendRedirect(req.getContextPath() + "/dashboard?msg=notFound");
-			}
-		} catch (SQLException e) {
-			throw new ServletException("Database error while updating freelancer profile", e);
-		}
-	}
+        if (session == null ||
+            session.getAttribute("freelancer") == null ||
+            !"FREELANCER".equals(session.getAttribute("role"))) {
+
+            response.sendRedirect(
+                request.getContextPath() + "/Login.jsp?msg=login"
+            );
+            return;
+        }
+
+        try {
+
+            Freelancer loggedIn =
+                (Freelancer) session.getAttribute("freelancer");
+
+            Freelancer f = new Freelancer();
+
+            // Freelancer can update only their own profile
+            f.setId(loggedIn.getId());
+
+            f.setFullName(request.getParameter("fullName"));
+            f.setTitle(request.getParameter("title"));
+            f.setSkills(request.getParameter("skills"));
+
+            f.setExperienceYears(
+                Integer.parseInt(request.getParameter("experienceYears"))
+            );
+
+            f.setExperienceDetails(
+                request.getParameter("experienceDetails")
+            );
+
+            f.setPortfolioTitle(
+                request.getParameter("portfolioTitle")
+            );
+
+            f.setPortfolioUrl(
+                request.getParameter("portfolioUrl")
+            );
+
+            f.setPortfolioDetails(
+                request.getParameter("portfolioDetails")
+            );
+
+            // Hourly rate is controlled by Admin only.
+            // Do not accept hourlyRate from freelancer.
+
+            boolean status = dao.updateFreelancer(f);
+
+            if (status) {
+
+                session.setAttribute(
+                    "freelancer",
+                    dao.getFreelancerById(f.getId())
+                );
+
+                response.sendRedirect(
+                    request.getContextPath() + "/profile?msg=updated"
+                );
+
+            } else {
+
+                response.sendRedirect(
+                    request.getContextPath() + "/ProfileForm.jsp?msg=failed"
+                );
+            }
+
+        } catch (NumberFormatException e) {
+
+            response.sendRedirect(
+                request.getContextPath() + "/ProfileForm.jsp?msg=invalid"
+            );
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            response.sendRedirect(
+                request.getContextPath() + "/error.jsp"
+            );
+        }
+    }
 }

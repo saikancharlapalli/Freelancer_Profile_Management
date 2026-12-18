@@ -4,185 +4,264 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.demo.model.Freelancer;
 import com.demo.util.DBConnection;
-import com.demo.util.PasswordUtil;
 
-/**
- * JDBC Data Access Object handling CRUD, search, and authentication
- * operations against the MySQL freelancers table.
- */
 public class FreelancerDAO {
 
-	private static final String SELECT_COLUMNS =
-			"id, full_name, email, title, skills, experience_years, experience_details, "
-			+ "portfolio_title, portfolio_url, portfolio_details, hourly_rate";
+    // 1. CREATE - Add Freelancer
+    public boolean addFreelancer(Freelancer f) {
 
-	public boolean emailExists(String email) throws SQLException {
-		String sql = "SELECT 1 FROM freelancers WHERE email = ?";
-		try (Connection conn = DBConnection.getConnection();
-				PreparedStatement ps = conn.prepareStatement(sql)) {
-			ps.setString(1, email);
-			try (ResultSet rs = ps.executeQuery()) {
-				return rs.next();
-			}
-		}
-	}
+        String sql = "INSERT INTO freelancers "
+                + "(full_name, email, password, title, skills, "
+                + "experience_years, experience_details, "
+                + "portfolio_title, portfolio_url, "
+                + "portfolio_details, hourly_rate) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-	public boolean emailExistsForOtherId(String email, int excludeId) throws SQLException {
-		String sql = "SELECT 1 FROM freelancers WHERE email = ? AND id <> ?";
-		try (Connection conn = DBConnection.getConnection();
-				PreparedStatement ps = conn.prepareStatement(sql)) {
-			ps.setString(1, email);
-			ps.setInt(2, excludeId);
-			try (ResultSet rs = ps.executeQuery()) {
-				return rs.next();
-			}
-		}
-	}
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-	public boolean registerFreelancer(Freelancer f) throws SQLException {
-		String sql = "INSERT INTO freelancers ("
-				+ "full_name, email, password, title, skills, experience_years, "
-				+ "experience_details, portfolio_title, portfolio_url, portfolio_details, hourly_rate"
-				+ ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            ps.setString(1, f.getFullName());
+            ps.setString(2, f.getEmail());
+            ps.setString(3, f.getPassword());
+            ps.setString(4, f.getTitle());
+            ps.setString(5, f.getSkills());
+            ps.setInt(6, f.getExperienceYears());
+            ps.setString(7, f.getExperienceDetails());
+            ps.setString(8, f.getPortfolioTitle());
+            ps.setString(9, f.getPortfolioUrl());
+            ps.setString(10, f.getPortfolioDetails());
+            ps.setDouble(11, f.getHourlyRate());
 
-		try (Connection conn = DBConnection.getConnection();
-				PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-			ps.setString(1, f.getFullName());
-			ps.setString(2, f.getEmail());
-			ps.setString(3, PasswordUtil.sha256(f.getPassword()));
-			ps.setString(4, f.getTitle());
-			ps.setString(5, f.getSkills());
-			ps.setInt(6, f.getExperienceYears());
-			ps.setString(7, f.getExperienceDetails());
-			ps.setString(8, f.getPortfolioTitle());
-			ps.setString(9, f.getPortfolioUrl());
-			ps.setString(10, f.getPortfolioDetails());
-			ps.setDouble(11, f.getHourlyRate());
+            return ps.executeUpdate() > 0;
 
-			int rows = ps.executeUpdate();
-			if (rows > 0) {
-				try (ResultSet keys = ps.getGeneratedKeys()) {
-					if (keys.next()) {
-						f.setId(keys.getInt(1));
-					}
-				}
-				return true;
-			}
-			return false;
-		}
-	}
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
 
-	public Freelancer authenticate(String email, String plainPassword) throws SQLException {
-		String sql = "SELECT " + SELECT_COLUMNS + " FROM freelancers WHERE email = ? AND password = ?";
-		try (Connection conn = DBConnection.getConnection();
-				PreparedStatement ps = conn.prepareStatement(sql)) {
-			ps.setString(1, email);
-			ps.setString(2, PasswordUtil.sha256(plainPassword));
-			try (ResultSet rs = ps.executeQuery()) {
-				return rs.next() ? mapRow(rs) : null;
-			}
-		}
-	}
+        return false;
+    }
 
-	public List<Freelancer> getAllFreelancers() throws SQLException {
-		return searchFreelancers(null, null);
-	}
+    // 2. READ - Get All Freelancers
+    public List<Freelancer> getAllFreelancers() {
 
-	public List<Freelancer> searchFreelancers(String keyword, Double maxRate) throws SQLException {
-		StringBuilder sql = new StringBuilder("SELECT ").append(SELECT_COLUMNS).append(" FROM freelancers WHERE 1=1");
-		List<Object> params = new ArrayList<>();
+        List<Freelancer> list = new ArrayList<>();
 
-		if (keyword != null && !keyword.trim().isEmpty()) {
-			String like = "%" + keyword.trim() + "%";
-			sql.append(" AND (full_name LIKE ? OR title LIKE ? OR skills LIKE ?)");
-			params.add(like);
-			params.add(like);
-			params.add(like);
-		}
-		if (maxRate != null && maxRate > 0) {
-			sql.append(" AND hourly_rate <= ?");
-			params.add(maxRate);
-		}
-		sql.append(" ORDER BY id DESC");
+        String sql = "SELECT * FROM freelancers";
 
-		List<Freelancer> list = new ArrayList<>();
-		try (Connection conn = DBConnection.getConnection();
-				PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-			for (int i = 0; i < params.size(); i++) {
-				ps.setObject(i + 1, params.get(i));
-			}
-			try (ResultSet rs = ps.executeQuery()) {
-				while (rs.next()) {
-					list.add(mapRow(rs));
-				}
-			}
-		}
-		return list;
-	}
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-	public Freelancer getFreelancerById(int id) throws SQLException {
-		String sql = "SELECT " + SELECT_COLUMNS + " FROM freelancers WHERE id = ?";
-		try (Connection conn = DBConnection.getConnection();
-				PreparedStatement ps = conn.prepareStatement(sql)) {
-			ps.setInt(1, id);
-			try (ResultSet rs = ps.executeQuery()) {
-				return rs.next() ? mapRow(rs) : null;
-			}
-		}
-	}
+            while (rs.next()) {
 
-	public boolean updateFreelancer(Freelancer f) throws SQLException {
-		String sql = "UPDATE freelancers SET "
-				+ "full_name = ?, email = ?, title = ?, skills = ?, experience_years = ?, "
-				+ "experience_details = ?, portfolio_title = ?, portfolio_url = ?, "
-				+ "portfolio_details = ?, hourly_rate = ? "
-				+ "WHERE id = ?";
+                Freelancer f = new Freelancer();
 
-		try (Connection conn = DBConnection.getConnection();
-				PreparedStatement ps = conn.prepareStatement(sql)) {
-			ps.setString(1, f.getFullName());
-			ps.setString(2, f.getEmail());
-			ps.setString(3, f.getTitle());
-			ps.setString(4, f.getSkills());
-			ps.setInt(5, f.getExperienceYears());
-			ps.setString(6, f.getExperienceDetails());
-			ps.setString(7, f.getPortfolioTitle());
-			ps.setString(8, f.getPortfolioUrl());
-			ps.setString(9, f.getPortfolioDetails());
-			ps.setDouble(10, f.getHourlyRate());
-			ps.setInt(11, f.getId());
-			return ps.executeUpdate() > 0;
-		}
-	}
+                f.setId(rs.getInt("id"));
+                f.setFullName(rs.getString("full_name"));
+                f.setEmail(rs.getString("email"));
+                f.setTitle(rs.getString("title"));
+                f.setSkills(rs.getString("skills"));
+                f.setExperienceYears(rs.getInt("experience_years"));
+                f.setExperienceDetails(rs.getString("experience_details"));
+                f.setPortfolioTitle(rs.getString("portfolio_title"));
+                f.setPortfolioUrl(rs.getString("portfolio_url"));
+                f.setPortfolioDetails(rs.getString("portfolio_details"));
+                f.setHourlyRate(rs.getDouble("hourly_rate"));
+                f.setAccountStatus(rs.getString("account_status"));
 
-	public boolean deleteFreelancer(int id) throws SQLException {
-		String sql = "DELETE FROM freelancers WHERE id = ?";
-		try (Connection conn = DBConnection.getConnection();
-				PreparedStatement ps = conn.prepareStatement(sql)) {
-			ps.setInt(1, id);
-			return ps.executeUpdate() > 0;
-		}
-	}
+                list.add(f);
+            }
 
-	private Freelancer mapRow(ResultSet rs) throws SQLException {
-		Freelancer f = new Freelancer();
-		f.setId(rs.getInt("id"));
-		f.setFullName(rs.getString("full_name"));
-		f.setEmail(rs.getString("email"));
-		f.setTitle(rs.getString("title"));
-		f.setSkills(rs.getString("skills"));
-		f.setExperienceYears(rs.getInt("experience_years"));
-		f.setExperienceDetails(rs.getString("experience_details"));
-		f.setPortfolioTitle(rs.getString("portfolio_title"));
-		f.setPortfolioUrl(rs.getString("portfolio_url"));
-		f.setPortfolioDetails(rs.getString("portfolio_details"));
-		f.setHourlyRate(rs.getDouble("hourly_rate"));
-		return f;
-	}
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return list;
+    }
+
+    // 3. READ - Get Freelancer By ID
+    public Freelancer getFreelancerById(int id) {
+
+        Freelancer f = null;
+
+        String sql = "SELECT * FROM freelancers WHERE id = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+
+                    f = new Freelancer();
+
+                    f.setId(rs.getInt("id"));
+                    f.setFullName(rs.getString("full_name"));
+                    f.setEmail(rs.getString("email"));
+                    f.setTitle(rs.getString("title"));
+                    f.setSkills(rs.getString("skills"));
+                    f.setExperienceYears(rs.getInt("experience_years"));
+                    f.setExperienceDetails(rs.getString("experience_details"));
+                    f.setPortfolioTitle(rs.getString("portfolio_title"));
+                    f.setPortfolioUrl(rs.getString("portfolio_url"));
+                    f.setPortfolioDetails(rs.getString("portfolio_details"));
+                    f.setHourlyRate(rs.getDouble("hourly_rate"));
+                    f.setAccountStatus(rs.getString("account_status"));
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return f;
+    }
+
+    // 4. UPDATE - Update Freelancer
+
+public boolean updateFreelancer(Freelancer f) {
+
+    String sql = "UPDATE freelancers SET "
+            + "full_name = ?, title = ?, skills = ?, "
+            + "experience_years = ?, experience_details = ?, "
+            + "portfolio_title = ?, portfolio_url = ?, "
+            + "portfolio_details = ? "
+            + "WHERE id = ?";
+
+    try (Connection con = DBConnection.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql)) {
+
+        ps.setString(1, f.getFullName());
+        ps.setString(2, f.getTitle());
+        ps.setString(3, f.getSkills());
+        ps.setInt(4, f.getExperienceYears());
+        ps.setString(5, f.getExperienceDetails());
+        ps.setString(6, f.getPortfolioTitle());
+        ps.setString(7, f.getPortfolioUrl());
+        ps.setString(8, f.getPortfolioDetails());
+        ps.setInt(9, f.getId());
+
+        return ps.executeUpdate() > 0;
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+
+    return false;
+}
+
+
+    // 5. DELETE - Delete Freelancer
+    public boolean deleteFreelancer(int id) {
+
+        String sql = "DELETE FROM freelancers WHERE id = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return false;
+    }
+
+    // LOGIN - Verify Freelancer Credentials
+    public Freelancer login(String email, String password) {
+
+        Freelancer f = null;
+
+        String sql = "SELECT * FROM freelancers WHERE email = ? AND password = ? AND account_status = 'ACTIVE'";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, email);
+            ps.setString(2, password);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+
+                    f = new Freelancer();
+
+                    f.setId(rs.getInt("id"));
+                    f.setFullName(rs.getString("full_name"));
+                    f.setEmail(rs.getString("email"));
+                    f.setTitle(rs.getString("title"));
+                    f.setSkills(rs.getString("skills"));
+                    f.setExperienceYears(rs.getInt("experience_years"));
+                    f.setHourlyRate(rs.getDouble("hourly_rate"));
+                    f.setAccountStatus(rs.getString("account_status"));
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return f;
+    }
+    
+
+
+
+public boolean updateHourlyRate(int id, double hourlyRate) {
+
+    String sql = "UPDATE freelancers SET hourly_rate = ? WHERE id = ?";
+
+    try (Connection con = DBConnection.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql)) {
+
+        ps.setDouble(1, hourlyRate);
+        ps.setInt(2, id);
+
+        return ps.executeUpdate() > 0;
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+
+    return false;
+}
+
+
+public boolean updateAdminDetails(int id, double hourlyRate,
+                                  String accountStatus) {
+
+    String sql = "UPDATE freelancers SET hourly_rate = ?, " +
+                 "account_status = ? WHERE id = ?";
+
+    try (Connection con = DBConnection.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql)) {
+
+        ps.setDouble(1, hourlyRate);
+        ps.setString(2, accountStatus);
+        ps.setInt(3, id);
+
+        int rows = ps.executeUpdate();
+
+        return rows > 0;
+
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+
+    return false;
+}
+
+
+
+    
 }

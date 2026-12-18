@@ -1,108 +1,287 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" errorPage="error.jsp"%>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Freelancer Registration</title>
+<title>FreelancerHub | Register</title>
+
 <style>
-    body { font-family: Arial, sans-serif; margin: 0; background-color: #f8fafc; }
-    .form-wrapper { display: flex; justify-content: center; padding: 30px 15px; }
-    fieldset { width: 480px; border: 2px solid #2563eb; border-radius: 8px; padding: 20px; background: white; }
-    legend { font-weight: bold; color: #2563eb; padding: 0 8px; font-size: 16px; }
-    .form-group { margin-bottom: 14px; }
-    label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
-    input, textarea { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 4px; font-family: Arial, sans-serif; }
-    button { background-color: #2563eb; color: white; padding: 10px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; }
-    button:hover { background-color: #1d4ed8; }
-    .error-box { background-color: #fee2e2; color: #991b1b; padding: 10px; border-radius: 4px; margin-bottom: 14px; font-size: 13px; }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #F4F7FC;
+    padding: 40px 15px;
+    color: #173B70;
+}
+
+.register-container {
+    max-width: 750px;
+    margin: auto;
+    background: white;
+    padding: 35px;
+    border-radius: 16px;
+    box-shadow: 0 10px 35px rgba(23,59,112,0.12);
+    animation: fadeIn 0.7s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.logo {
+    text-align: center;
+    font-size: 28px;
+    font-weight: bold;
+    color: #173B70;
+    margin-bottom: 10px;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #64748B;
+    margin-bottom: 30px;
+}
+
+.section-title {
+    font-size: 18px;
+    color: #173B70;
+    border-bottom: 2px solid #EAF0F8;
+    padding-bottom: 10px;
+    margin: 25px 0 18px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    outline: none;
+}
+
+input:focus, textarea:focus {
+    border-color: #173B70;
+    box-shadow: 0 0 5px rgba(23,59,112,0.2);
+}
+
+textarea {
+    resize: vertical;
+    min-height: 85px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    background: #173B70;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #0F2850;
+    transform: translateY(-2px);
+}
+
+.login-link {
+    text-align: center;
+    margin-top: 22px;
+    color: #64748B;
+}
+
+.login-link a {
+    color: #173B70;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.message {
+    text-align: center;
+    color: #173B70;
+    margin: 15px 0;
+}
+
+@media(max-width: 600px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+    .full-width {
+        grid-column: auto;
+    }
+}
 </style>
 </head>
+
 <body>
 
-    <c:set var="rName" value="${freelancer.fullName}" />
-    <c:set var="rEmail" value="${freelancer.email}" />
-    <c:set var="rTitle" value="${freelancer.title}" />
-    <c:set var="rSkills" value="${freelancer.skills}" />
-    <c:set var="rYears" value="${not empty freelancer ? freelancer.experienceYears : 2}" />
-    <c:set var="rExp" value="${freelancer.experienceDetails}" />
-    <c:set var="rPortTitle" value="${freelancer.portfolioTitle}" />
-    <c:set var="rPortUrl" value="${freelancer.portfolioUrl}" />
-    <c:set var="rPortDesc" value="${freelancer.portfolioDetails}" />
-    <c:set var="rRate" value="${not empty freelancer and freelancer.hourlyRate > 0 ? freelancer.hourlyRate : ''}" />
+<div class="register-container">
 
-    <%@ include file="header.jsp" %>
+    <div class="logo">FreelancerHub</div>
 
-    <div class="form-wrapper">
-        <form action="${pageContext.request.contextPath}/register" method="post">
-            <fieldset>
-                <legend>New Freelancer Registration</legend>
+    <h2>Create Your Account</h2>
 
-                <c:if test="${not empty errorMessage}">
-                    <div class="error-box"><c:out value="${errorMessage}" /></div>
-                </c:if>
+    <p class="subtitle">
+        Join our community and showcase your freelance skills.
+    </p>
 
-                <div class="form-group">
-                    <label for="fullName">Full Name:</label>
-                    <input type="text" id="fullName" name="fullName" value="<c:out value='${rName}'/>" placeholder="e.g., Ananya Sharma" required>
-                </div>
+    <%
+        String msg = request.getParameter("msg");
 
-                <div class="form-group">
-                    <label for="email">Email:</label>
-                    <input type="email" id="email" name="email" value="<c:out value='${rEmail}'/>" placeholder="e.g., ananya@example.com" required>
-                </div>
+        if ("failed".equals(msg)) {
+    %>
+        <p class="message">Registration failed. Please try again.</p>
+    <%
+        } else if ("invalid".equals(msg)) {
+    %>
+        <p class="message">Please enter valid numeric values.</p>
+    <%
+        } else if ("error".equals(msg)) {
+    %>
+        <p class="message">Something went wrong. Please try again.</p>
+    <%
+        }
+    %>
 
-                <div class="form-group">
-                    <label for="password">Password:</label>
-                    <input type="password" id="password" name="password" placeholder="Create password" required>
-                </div>
+    <form action="<%= request.getContextPath() %>/register"
+          method="post">
 
-                <div class="form-group">
-                    <label for="title">Role / Title:</label>
-                    <input type="text" id="title" name="title" value="<c:out value='${rTitle}'/>" placeholder="e.g., Java Full Stack Developer" required>
-                </div>
+        <h3 class="section-title">Personal Information</h3>
 
-                <div class="form-group">
-                    <label for="skills">Skills:</label>
-                    <input type="text" id="skills" name="skills" value="<c:out value='${rSkills}'/>" placeholder="e.g., Java, Servlets, JSP, MySQL" required>
-                </div>
+        <div class="form-grid">
 
-                <div class="form-group">
-                    <label for="experienceYears">Experience (Years):</label>
-                    <input type="number" id="experienceYears" name="experienceYears" min="0" max="50" value="${rYears}" required>
-                </div>
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="fullName"
+                       placeholder="Enter your full name" required>
+            </div>
 
-                <div class="form-group">
-                    <label for="experienceDetails">Experience Details:</label>
-                    <textarea id="experienceDetails" name="experienceDetails" rows="3" placeholder="Summary of work experience..." required><c:out value="${rExp}"/></textarea>
-                </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email"
+                       placeholder="Enter your email" required>
+            </div>
 
-                <div class="form-group">
-                    <label for="portfolioTitle">Portfolio Project Title:</label>
-                    <input type="text" id="portfolioTitle" name="portfolioTitle" value="<c:out value='${rPortTitle}'/>" placeholder="e.g., Online Billing System" required>
-                </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password"
+                       placeholder="Create password" required>
+            </div>
 
-                <div class="form-group">
-                    <label for="portfolioUrl">Portfolio URL:</label>
-                    <input type="url" id="portfolioUrl" name="portfolioUrl" value="<c:out value='${rPortUrl}'/>" placeholder="https://github.com/username/project">
-                </div>
+            <div class="form-group">
+                <label>Professional Title</label>
+                <input type="text" name="title"
+                       placeholder="e.g. Java Developer" required>
+            </div>
 
-                <div class="form-group">
-                    <label for="portfolioDetails">Portfolio Details:</label>
-                    <textarea id="portfolioDetails" name="portfolioDetails" rows="3" placeholder="Project description and technologies used..." required><c:out value="${rPortDesc}"/></textarea>
-                </div>
+        </div>
 
-                <div class="form-group">
-                    <label for="hourlyRate">Hourly Rate (&#8377; / hr):</label>
-                    <input type="number" id="hourlyRate" name="hourlyRate" min="1" step="0.5" value="${rRate}" placeholder="e.g., 800" required>
-                </div>
+        <h3 class="section-title">Skills & Experience</h3>
 
-                <button type="submit">Register &amp; Save Profile</button>
-            </fieldset>
-        </form>
+        <div class="form-grid">
+
+            <div class="form-group full-width">
+                <label>Skills</label>
+                <input type="text" name="skills"
+                       placeholder="Java, HTML, CSS, MySQL" required>
+            </div>
+
+            <div class="form-group">
+                <label>Experience (Years)</label>
+                <input type="number" name="experienceYears"
+                       min="0" max="60" required>
+            </div>
+
+            <div class="form-group">
+                <label>Hourly Rate (₹)</label>
+                <input type="number" name="hourlyRate"
+                       min="0" step="0.01" required>
+            </div>
+
+            <div class="form-group full-width">
+                <label>Experience Details</label>
+                <textarea name="experienceDetails"
+                          placeholder="Describe your experience"></textarea>
+            </div>
+
+        </div>
+
+        <h3 class="section-title">Portfolio Information</h3>
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label>Portfolio Title</label>
+                <input type="text" name="portfolioTitle"
+                       placeholder="My Portfolio">
+            </div>
+
+            <div class="form-group">
+                <label>Portfolio URL</label>
+                <input type="url" name="portfolioUrl"
+                       placeholder="https://example.com">
+            </div>
+
+            <div class="form-group full-width">
+                <label>Portfolio Description</label>
+                <textarea name="portfolioDetails"
+                          placeholder="Describe your projects"></textarea>
+            </div>
+
+        </div>
+
+        <button type="submit">Create Account</button>
+
+    </form>
+
+    <div class="login-link">
+        Already have an account?
+        <a href="Login.jsp">Login Here</a>
     </div>
 
-    <%@ include file="footer.jsp" %>
+</div>
 
 </body>
 </html>
+    

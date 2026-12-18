@@ -6,19 +6,24 @@ import java.sql.SQLException;
 
 public class DBConnection {
 
-	private static final String url = "jdbc:mysql://localhost:3306/freelancer_db";
-	private static final String user = "root";
-	private static final String pwd = "MySQL@123";
+    private static final String url =
+        "jdbc:mysql://localhost:3306/freelancer_db";
 
-	static {
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new ExceptionInInitializerError(e);
-		}
-	}
+    private static final String user = "root";
 
-	public static Connection getConnection() throws SQLException {
-		return DriverManager.getConnection(url, user, pwd);
-	}
+    private static final String pwd = "your_password";
+
+    static {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        }
+        catch(ClassNotFoundException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    public static Connection getConnection() throws SQLException {
+
+        return DriverManager.getConnection(url, user, pwd);
+    }
 }

@@ -1,21 +1,67 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-<header style="background-color: #0f172a; color: white; padding: 15px 25px; font-family: Arial, sans-serif; display: flex; justify-content: space-between; align-items: center;">
-    <h2 style="margin: 0;">Freelancer Profile Portal</h2>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
+
+<style>
+    .main-header {
+        background: #173B70;
+        color: white;
+        padding: 18px 7%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .main-header .logo {
+        font-size: 25px;
+        font-weight: bold;
+        letter-spacing: 0.5px;
+    }
+
+    .main-header nav {
+        display: flex;
+        gap: 22px;
+        flex-wrap: wrap;
+    }
+
+    .main-header nav a {
+        color: white;
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: bold;
+        transition: 0.3s;
+    }
+
+    .main-header nav a:hover {
+        color: #BFD5F5;
+        transform: translateY(-2px);
+    }
+</style>
+
+<header class="main-header">
+
+    <div class="logo">
+        FreelancerHub
+    </div>
+
     <nav>
-        <a href="${pageContext.request.contextPath}/register" style="color: #38bdf8; text-decoration: none; margin-right: 15px;">Register</a>
-        <a href="${pageContext.request.contextPath}/dashboard" style="color: #38bdf8; text-decoration: none; margin-right: 15px;">Dashboard</a>
-        <a href="${pageContext.request.contextPath}/update-profile" style="color: #38bdf8; text-decoration: none; margin-right: 15px;">Update Profile</a>
-        <c:choose>
-            <c:when test="${not empty sessionScope.loggedInUser}">
-                <a href="${pageContext.request.contextPath}/profile?id=${sessionScope.loggedInUser.id}" style="color: #e2e8f0; text-decoration: none; margin-right: 15px;">
-                    <c:out value="${sessionScope.loggedInUser.fullName}" />
-                </a>
-                <a href="${pageContext.request.contextPath}/logout" style="color: #fca5a5; text-decoration: none;">Logout</a>
-            </c:when>
-            <c:otherwise>
-                <a href="${pageContext.request.contextPath}/login" style="color: #38bdf8; text-decoration: none;">Login</a>
-            </c:otherwise>
-        </c:choose>
+        <a href="<%= request.getContextPath() %>/dashboard">
+            Dashboard
+        </a>
+
+        <a href="<%= request.getContextPath() %>/profile">
+            My Profile
+        </a>
+
+        <a href="<%= request.getContextPath() %>/ProfileForm.jsp">
+            Edit Profile
+        </a>
+
+        <a href="<%= request.getContextPath() %>/logout">
+            Logout
+        </a>
     </nav>
+
 </header>
+    

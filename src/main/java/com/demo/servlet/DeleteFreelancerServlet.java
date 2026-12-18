@@ -1,7 +1,6 @@
 package com.demo.servlet;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -13,43 +12,40 @@ import javax.servlet.http.HttpSession;
 import com.demo.dao.FreelancerDAO;
 import com.demo.model.Freelancer;
 
-@WebServlet("/delete")
+@WebServlet("/deleteFreelancer")
 public class DeleteFreelancerServlet extends HttpServlet {
 
-	private static final long serialVersionUID = 1L;
-	private final FreelancerDAO freelancerDAO = new FreelancerDAO();
+    private static final long serialVersionUID = 1L;
 
-	@Override
-	protected void doGet(HttpServletRequest req, HttpServletResponse resp)
-			throws ServletException, IOException {
-		resp.sendRedirect(req.getContextPath() + "/dashboard");
-	}
+    private FreelancerDAO dao;
 
-	@Override
-	protected void doPost(HttpServletRequest req, HttpServletResponse resp)
-			throws ServletException, IOException {
-		Integer id = FreelancerRequestHelper.parsePositiveInt(req.getParameter("id"));
-		if (id == null) {
-			resp.sendRedirect(req.getContextPath() + "/dashboard?msg=notFound");
-			return;
-		}
+    @Override
+    public void init() throws ServletException {
+        dao = new FreelancerDAO();
+    }
 
-		try {
-			boolean deleted = freelancerDAO.deleteFreelancer(id);
-			if (deleted) {
-				HttpSession session = req.getSession(false);
-				if (session != null) {
-					Object userObj = session.getAttribute("loggedInUser");
-					if (userObj instanceof Freelancer && ((Freelancer) userObj).getId() == id) {
-						session.removeAttribute("loggedInUser");
-					}
-				}
-				resp.sendRedirect(req.getContextPath() + "/dashboard?msg=deleted");
-			} else {
-				resp.sendRedirect(req.getContextPath() + "/dashboard?msg=notFound");
-			}
-		} catch (SQLException e) {
-			throw new ServletException("Database error while deleting freelancer profile", e);
-		}
-	}
+    @Override
+    protected void doPost(HttpServletRequest request,
+                          HttpServletResponse response)
+            throws ServletException, IOException {
+
+        HttpSession session = request.getSession(false);
+
+        if (session == null || session.getAttribute("freelancer") == null) {
+            response.sendRedirect("Login.jsp?msg=login");
+            return;
+        }
+
+        Freelancer loggedIn =
+                (Freelancer) session.getAttribute("freelancer");
+
+        boolean status = dao.deleteFreelancer(loggedIn.getId());
+
+        if (status) {
+            session.invalidate();
+            response.sendRedirect("Login.jsp?msg=deleted");
+        } else {
+            response.sendRedirect("ProfileDetails.jsp?msg=failed");
+        }
+    }
 }

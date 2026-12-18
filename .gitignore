@@ -1,0 +1,19 @@
+
+# Build and compiled files
+build/
+bin/
+target/
+*.class
+
+# Eclipse workspace files
+.metadata/
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp

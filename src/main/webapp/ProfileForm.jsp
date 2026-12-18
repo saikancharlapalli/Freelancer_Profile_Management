@@ -1,118 +1,245 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" errorPage="error.jsp"%>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-<c:if test="${empty requestScope.loaded}">
-    <c:choose>
-        <c:when test="${not empty param.id}">
-            <c:redirect url="/update-profile">
-                <c:param name="id" value="${param.id}" />
-            </c:redirect>
-        </c:when>
-        <c:otherwise>
-            <c:redirect url="/update-profile" />
-        </c:otherwise>
-    </c:choose>
-</c:if>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
+<%@ page import="com.demo.model.Freelancer" %>
+
+<%
+    Freelancer freelancer = (Freelancer) session.getAttribute("freelancer");
+
+    if (freelancer == null) {
+        response.sendRedirect(request.getContextPath() + "/Login.jsp");
+        return;
+    }
+%>
+
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Update Freelancer Profile</title>
+<title>FreelancerHub | Edit Profile</title>
+
 <style>
-    body { font-family: Arial, sans-serif; margin: 0; background-color: #f8fafc; }
-    .form-wrapper { display: flex; justify-content: center; padding: 30px 15px; }
-    fieldset { width: 480px; border: 2px solid #2563eb; border-radius: 8px; padding: 20px; background: white; }
-    legend { font-weight: bold; color: #2563eb; padding: 0 8px; font-size: 16px; }
-    .form-group { margin-bottom: 14px; }
-    label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
-    input, textarea { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 4px; font-family: Arial, sans-serif; }
-    button { background-color: #2563eb; color: white; padding: 10px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; }
-    button:hover { background-color: #1d4ed8; }
-    .error-box { background-color: #fee2e2; color: #991b1b; padding: 10px; border-radius: 4px; margin-bottom: 14px; font-size: 13px; }
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+    }
+
+    body {
+        background: #F4F7FC;
+        color: #173B70;
+        padding: 30px 15px;
+    }
+
+    .container {
+        max-width: 850px;
+        margin: 20px auto;
+        background: white;
+        padding: 35px;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        animation: fadeIn 0.7s ease;
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 10px;
+    }
+
+    .subtitle {
+        text-align: center;
+        color: #64748B;
+        margin-bottom: 30px;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .full-width {
+        grid-column: 1 / -1;
+    }
+
+    label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    input, textarea {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #CBD5E1;
+        border-radius: 7px;
+        outline: none;
+        font-size: 14px;
+    }
+
+    input:focus, textarea:focus {
+        border-color: #173B70;
+        box-shadow: 0 0 5px rgba(23,59,112,0.2);
+    }
+
+    textarea {
+        resize: vertical;
+        min-height: 90px;
+    }
+
+    .buttons {
+        display: flex;
+        gap: 15px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+
+    button, .back-btn {
+        padding: 13px 25px;
+        border-radius: 7px;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 15px;
+        transition: 0.3s;
+    }
+
+    button {
+        background: #173B70;
+        color: white;
+    }
+
+    button:hover {
+        background: #24569A;
+        transform: translateY(-2px);
+    }
+
+    .back-btn {
+        background: #EAF0F8;
+        color: #173B70;
+    }
+
+    .back-btn:hover {
+        background: #D8E3F2;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(15px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media(max-width: 600px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .full-width {
+            grid-column: auto;
+        }
+
+        .container {
+            padding: 22px;
+        }
+    }
 </style>
 </head>
+
 <body>
 
-    <c:set var="pId" value="${freelancer.id}" />
-    <c:set var="pName" value="${freelancer.fullName}" />
-    <c:set var="pEmail" value="${freelancer.email}" />
-    <c:set var="pTitle" value="${freelancer.title}" />
-    <c:set var="pSkills" value="${freelancer.skills}" />
-    <c:set var="pYears" value="${freelancer.experienceYears}" />
-    <c:set var="pExp" value="${freelancer.experienceDetails}" />
-    <c:set var="pPortTitle" value="${freelancer.portfolioTitle}" />
-    <c:set var="pPortUrl" value="${freelancer.portfolioUrl}" />
-    <c:set var="pPortDesc" value="${freelancer.portfolioDetails}" />
-    <c:set var="pRate" value="${freelancer.hourlyRate}" />
+<div class="container">
 
-    <%@ include file="header.jsp" %>
+    <h1>Edit Your Profile</h1>
+    <p class="subtitle">Update your professional information</p>
 
-    <div class="form-wrapper">
-        <form action="${pageContext.request.contextPath}/update-profile" method="post">
-            <input type="hidden" name="id" value="${pId}">
+    <form action="<%= request.getContextPath() %>/updateProfile"
+          method="post">
 
-            <fieldset>
-                <legend>Update Profile, Skills &amp; Hourly Rate</legend>
+        <div class="form-grid">
 
-                <c:if test="${not empty errorMessage}">
-                    <div class="error-box"><c:out value="${errorMessage}" /></div>
-                </c:if>
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="fullName"
+                       value="<%= freelancer.getFullName() %>" required>
+            </div>
 
-                <div class="form-group">
-                    <label for="fullName">Full Name:</label>
-                    <input type="text" id="fullName" name="fullName" value="<c:out value='${pName}'/>" required>
-                </div>
+            <div class="form-group">
+                <label>Professional Title</label>
+                <input type="text" name="title"
+                       value="<%= freelancer.getTitle() == null ? "" : freelancer.getTitle() %>"
+                       placeholder="Example: Java Full Stack Developer">
+            </div>
 
-                <div class="form-group">
-                    <label for="email">Email:</label>
-                    <input type="email" id="email" name="email" value="<c:out value='${pEmail}'/>" required>
-                </div>
+            <div class="form-group full-width">
+                <label>Skills</label>
+                <textarea name="skills"
+                          placeholder="Java, JDBC, Servlets, JSP, MySQL"><%= freelancer.getSkills() == null ? "" : freelancer.getSkills() %></textarea>
+            </div>
 
-                <div class="form-group">
-                    <label for="title">Role / Title:</label>
-                    <input type="text" id="title" name="title" value="<c:out value='${pTitle}'/>" required>
-                </div>
+            <div class="form-group">
+                <label>Experience (Years)</label>
+                <input type="number" name="experienceYears"
+                       min="0"
+                       value="<%= freelancer.getExperienceYears() %>" required>
+            </div>
 
-                <div class="form-group">
-                    <label for="skills">Skills:</label>
-                    <input type="text" id="skills" name="skills" value="<c:out value='${pSkills}'/>" required>
-                </div>
+            <div class="form-group">
+                <label>Hourly Rate (₹)</label>
+                <input type="number" name="hourlyRate"
+                       min="0" step="0.01"
+                       value="<%= freelancer.getHourlyRate() %>" required>
+            </div>
 
-                <div class="form-group">
-                    <label for="experienceYears">Experience (Years):</label>
-                    <input type="number" id="experienceYears" name="experienceYears" min="0" max="50" value="${pYears}" required>
-                </div>
+            <div class="form-group full-width">
+                <label>Experience Details</label>
+                <textarea name="experienceDetails"
+                          placeholder="Describe your professional experience"><%= freelancer.getExperienceDetails() == null ? "" : freelancer.getExperienceDetails() %></textarea>
+            </div>
 
-                <div class="form-group">
-                    <label for="experienceDetails">Experience Details:</label>
-                    <textarea id="experienceDetails" name="experienceDetails" rows="3" required><c:out value="${pExp}"/></textarea>
-                </div>
+            <div class="form-group full-width">
+                <label>Portfolio Title</label>
+                <input type="text" name="portfolioTitle"
+                       value="<%= freelancer.getPortfolioTitle() == null ? "" : freelancer.getPortfolioTitle() %>"
+                       placeholder="Enter your project or portfolio title">
+            </div>
 
-                <div class="form-group">
-                    <label for="portfolioTitle">Portfolio Project Title:</label>
-                    <input type="text" id="portfolioTitle" name="portfolioTitle" value="<c:out value='${pPortTitle}'/>" required>
-                </div>
+            <div class="form-group full-width">
+                <label>Portfolio URL</label>
+                <input type="url" name="portfolioUrl"
+                       value="<%= freelancer.getPortfolioUrl() == null ? "" : freelancer.getPortfolioUrl() %>"
+                       placeholder="https://example.com">
+            </div>
 
-                <div class="form-group">
-                    <label for="portfolioUrl">Portfolio URL:</label>
-                    <input type="url" id="portfolioUrl" name="portfolioUrl" value="<c:out value='${pPortUrl}'/>">
-                </div>
+            <div class="form-group full-width">
+                <label>Portfolio Details</label>
+                <textarea name="portfolioDetails"
+                          placeholder="Describe your projects and achievements"><%= freelancer.getPortfolioDetails() == null ? "" : freelancer.getPortfolioDetails() %></textarea>
+            </div>
 
-                <div class="form-group">
-                    <label for="portfolioDetails">Portfolio Details:</label>
-                    <textarea id="portfolioDetails" name="portfolioDetails" rows="3" required><c:out value="${pPortDesc}"/></textarea>
-                </div>
+        </div>
 
-                <div class="form-group">
-                    <label for="hourlyRate">Hourly Rate (&#8377; / hr):</label>
-                    <input type="number" id="hourlyRate" name="hourlyRate" min="1" step="0.5" value="${pRate}" required>
-                </div>
+        <div class="buttons">
+            <button type="submit">Update Profile</button>
 
-                <button type="submit">Update Profile</button>
-            </fieldset>
-        </form>
-    </div>
+            <a class="back-btn"
+               href="<%= request.getContextPath() %>/dashboard">
+                Back to Dashboard
+            </a>
+        </div>
 
-    <%@ include file="footer.jsp" %>
+    </form>
+
+</div>
 
 </body>
 </html>
+    

@@ -1,40 +1,63 @@
+
 package com.demo.servlet;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
-import com.demo.dao.FreelancerDAO;
+import com.demo.dao.FreelanceJobDAO;
+import com.demo.dao.ApplicationDAO;
+import com.demo.model.FreelanceJob;
 import com.demo.model.Freelancer;
 
 @WebServlet("/dashboard")
 public class DashboardServlet extends HttpServlet {
 
-	private static final long serialVersionUID = 1L;
-	private final FreelancerDAO freelancerDAO = new FreelancerDAO();
+    private static final long serialVersionUID = 1L;
 
-	@Override
-	protected void doGet(HttpServletRequest req, HttpServletResponse resp)
-			throws ServletException, IOException {
-		String keyword = FreelancerRequestHelper.trimParam(req, "keyword");
-		String maxRateRaw = FreelancerRequestHelper.trimParam(req, "maxRate");
-		Double maxRate = FreelancerRequestHelper.parsePositiveDouble(maxRateRaw);
+    private FreelanceJobDAO jobDAO = new FreelanceJobDAO();
+    private ApplicationDAO applicationDAO = new ApplicationDAO();
 
-		try {
-			List<Freelancer> freelancers = freelancerDAO.searchFreelancers(keyword, maxRate);
-			req.setAttribute("freelancerList", freelancers);
-			req.setAttribute("keyword", keyword);
-			req.setAttribute("maxRate", maxRateRaw);
-			req.setAttribute("loaded", Boolean.TRUE);
-			req.getRequestDispatcher("/DashBoard.jsp").forward(req, resp);
-		} catch (SQLException e) {
-			throw new ServletException("Database error while loading freelancer dashboard", e);
-		}
-	}
+    @Override
+    protected void doGet(HttpServletRequest request,
+                         HttpServletResponse response)
+            throws ServletException, IOException {
+
+        HttpSession session = request.getSession(false);
+
+        if (session == null ||
+            session.getAttribute("freelancer") == null ||
+            !"FREELANCER".equals(session.getAttribute("role"))) {
+
+            response.sendRedirect(
+                request.getContextPath() + "/Login.jsp?msg=login");
+            return;
+        }
+
+        Freelancer freelancer =
+            (Freelancer) session.getAttribute("freelancer");
+
+        int freelancerId = freelancer.getId();
+
+        // Get all published jobs
+        List<FreelanceJob> jobs = jobDAO.getPublishedJobs();
+
+        // Get application statuses for this freelancer
+        Map<Integer, String> applicationStatuses =
+            applicationDAO.getApplicationStatuses(freelancerId);
+
+        request.setAttribute("publishedJobs", jobs);
+
+        request.setAttribute("applicationStatuses", applicationStatuses);
+
+        request.getRequestDispatcher("/DashBoard.jsp")
+               .forward(request, response);
+    }
 }

@@ -1,108 +1,317 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" errorPage="error.jsp"%>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-<c:if test="${empty requestScope.loaded}">
-    <c:choose>
-        <c:when test="${not empty param.id}">
-            <c:redirect url="/profile">
-                <c:param name="id" value="${param.id}" />
-            </c:redirect>
-        </c:when>
-        <c:otherwise>
-            <c:redirect url="/profile" />
-        </c:otherwise>
-    </c:choose>
-</c:if>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
+<%@ page import="com.demo.model.Freelancer" %>
+
+<%
+    Freelancer profile = (Freelancer) request.getAttribute("profile");
+
+    if (profile == null) {
+        response.sendRedirect(request.getContextPath() + "/profile");
+        return;
+    }
+%>
+
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Freelancer Profile Details</title>
+<title>FreelancerHub | My Profile</title>
+
 <style>
-    body { font-family: Arial, sans-serif; margin: 0; background-color: #f8fafc; }
-    .container { max-width: 700px; margin: 30px auto; background: white; padding: 24px; border: 1px solid #cbd5e1; border-radius: 8px; }
-    .notice-ok { background-color: #dcfce7; color: #166534; padding: 10px 14px; border-radius: 4px; margin-bottom: 14px; font-size: 14px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { padding: 10px 12px; border: 1px solid #e2e8f0; text-align: left; font-size: 14px; }
-    th { width: 200px; background-color: #f1f5f9; color: #0f172a; }
-    .actions { margin-top: 18px; }
-    .btn { padding: 8px 14px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: bold; margin-right: 8px; display: inline-block; border: none; cursor: pointer; }
-    .btn-primary { background-color: #2563eb; color: white; }
-    .btn-secondary { background-color: #64748b; color: white; }
-    .btn-delete { background-color: #dc2626; color: white; }
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+    }
+
+    body {
+        background: #F4F7FC;
+        color: #173B70;
+        padding: 30px 15px;
+    }
+
+    .container {
+        max-width: 900px;
+        margin: 20px auto;
+        animation: fadeIn 0.8s ease;
+    }
+
+    .profile-card {
+        background: white;
+        padding: 35px;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+
+    .heading {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .heading h1 {
+        margin-bottom: 10px;
+    }
+
+    .heading p {
+        color: #64748B;
+    }
+
+    .section {
+        margin-bottom: 28px;
+    }
+
+    .section h2 {
+        font-size: 20px;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+        border-bottom: 2px solid #EAF0F8;
+    }
+
+    .details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+    }
+
+    .detail {
+        background: #F4F7FC;
+        padding: 17px;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+    }
+
+    .detail span {
+        display: block;
+        color: #64748B;
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
+
+    .detail strong {
+        font-size: 15px;
+    }
+
+    .description {
+        background: #F4F7FC;
+        padding: 18px;
+        border-radius: 8px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .portfolio-link {
+        color: #173B70;
+        font-weight: bold;
+        overflow-wrap: anywhere;
+    }
+
+    .buttons {
+        display: flex;
+        gap: 15px;
+        margin-top: 30px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 13px 23px;
+        background: #173B70;
+        color: white;
+        text-decoration: none;
+        border-radius: 7px;
+        transition: 0.3s;
+    }
+
+    .btn:hover {
+        background: #24569A;
+        transform: translateY(-3px);
+    }
+
+    .secondary {
+        background: white;
+        color: #173B70;
+        border: 1px solid #173B70;
+    }
+
+    .secondary:hover {
+        background: #EAF0F8;
+    }
+
+    .delete-btn {
+        background: #64748B;
+        border: none;
+        cursor: pointer;
+        font-size: 15px;
+    }
+
+    .delete-btn:hover {
+        background: #475569;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(15px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media(max-width: 600px) {
+        .details {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-card {
+            padding: 22px;
+        }
+    }
 </style>
 </head>
+
 <body>
 
-    <%@ include file="header.jsp" %>
+<div class="container">
 
-    <div class="container">
-        <h2 style="margin-top: 0;">Freelancer Profile Details</h2>
+    <div class="profile-card">
 
-        <c:if test="${param.msg eq 'registered'}">
-            <div class="notice-ok">Freelancer registered and saved to MySQL successfully.</div>
-        </c:if>
-        <c:if test="${param.msg eq 'updated'}">
-            <div class="notice-ok">Freelancer profile updated in MySQL successfully.</div>
-        </c:if>
-
-        <table>
-            <tr>
-                <th>ID</th>
-                <td>${freelancer.id}</td>
-            </tr>
-            <tr>
-                <th>Full Name</th>
-                <td><c:out value="${freelancer.fullName}" /></td>
-            </tr>
-            <tr>
-                <th>Email</th>
-                <td><c:out value="${freelancer.email}" /></td>
-            </tr>
-            <tr>
-                <th>Role / Title</th>
-                <td><c:out value="${freelancer.title}" /></td>
-            </tr>
-            <tr>
-                <th>Skills</th>
-                <td><c:out value="${freelancer.skills}" /></td>
-            </tr>
-            <tr>
-                <th>Experience</th>
-                <td>${freelancer.experienceYears} Years - <c:out value="${freelancer.experienceDetails}" /></td>
-            </tr>
-            <tr>
-                <th>Portfolio Title</th>
-                <td><c:out value="${freelancer.portfolioTitle}" /></td>
-            </tr>
-            <tr>
-                <th>Portfolio URL</th>
-                <td>
-                    <c:if test="${not empty freelancer.portfolioUrl}">
-                        <a href="<c:out value='${freelancer.portfolioUrl}'/>" target="_blank" rel="noopener noreferrer"><c:out value="${freelancer.portfolioUrl}" /></a>
-                    </c:if>
-                </td>
-            </tr>
-            <tr>
-                <th>Portfolio Details</th>
-                <td><c:out value="${freelancer.portfolioDetails}" /></td>
-            </tr>
-            <tr>
-                <th>Hourly Rate</th>
-                <td><strong>&#8377; ${freelancer.hourlyRate} / hr</strong></td>
-            </tr>
-        </table>
-
-        <div class="actions">
-            <a href="${pageContext.request.contextPath}/update-profile?id=${freelancer.id}" class="btn btn-primary">Edit Profile</a>
-            <form action="${pageContext.request.contextPath}/delete" method="post" style="display: inline;">
-                <input type="hidden" name="id" value="${freelancer.id}">
-                <button type="submit" class="btn btn-delete" onclick="return confirm('Delete this freelancer profile?');">Delete Profile</button>
-            </form>
-            <a href="${pageContext.request.contextPath}/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+        <div class="heading">
+            <h1>My Freelancer Profile</h1>
+            <p>Your professional information and portfolio</p>
         </div>
+
+        <!-- Personal Information -->
+        <div class="section">
+
+            <h2>Personal Information</h2>
+
+            <div class="details">
+
+                <div class="detail">
+                    <span>Full Name</span>
+                    <strong><%= profile.getFullName() %></strong>
+                </div>
+
+                <div class="detail">
+                    <span>Email Address</span>
+                    <strong><%= profile.getEmail() %></strong>
+                </div>
+
+                <div class="detail">
+                    <span>Professional Title</span>
+                    <strong><%= profile.getTitle() == null ? "Not provided" : profile.getTitle() %></strong>
+                </div>
+
+                <div class="detail">
+                    <span>Hourly Rate</span>
+                    <strong>₹<%= profile.getHourlyRate() %></strong>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Skills -->
+        <div class="section">
+
+            <h2>Skills</h2>
+
+            <div class="description">
+                <%= profile.getSkills() == null ? "Not provided" : profile.getSkills() %>
+            </div>
+
+        </div>
+
+        <!-- Experience -->
+        <div class="section">
+
+            <h2>Professional Experience</h2>
+
+            <div class="detail">
+                <span>Experience</span>
+                <strong><%= profile.getExperienceYears() %> Years</strong>
+            </div>
+
+            <br>
+
+            <div class="description">
+                <%= profile.getExperienceDetails() == null ? "No experience details added." : profile.getExperienceDetails() %>
+            </div>
+
+        </div>
+
+        <!-- Portfolio -->
+        <div class="section">
+
+            <h2>Portfolio Information</h2>
+
+            <div class="details">
+
+                <div class="detail">
+                    <span>Portfolio Title</span>
+                    <strong><%= profile.getPortfolioTitle() == null ? "Not provided" : profile.getPortfolioTitle() %></strong>
+                </div>
+
+                <div class="detail">
+                    <span>Portfolio URL</span>
+
+                    <% if (profile.getPortfolioUrl() != null
+                            && !profile.getPortfolioUrl().trim().isEmpty()) { %>
+
+                        <a class="portfolio-link"
+                           href="<%= profile.getPortfolioUrl() %>"
+                           target="_blank" rel="noopener noreferrer">
+                            Visit Portfolio
+                        </a>
+
+                    <% } else { %>
+
+                        <strong>Not provided</strong>
+
+                    <% } %>
+                </div>
+
+            </div>
+
+            <br>
+
+            <div class="description">
+                <%= profile.getPortfolioDetails() == null ? "No portfolio details added." : profile.getPortfolioDetails() %>
+            </div>
+
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="buttons">
+
+            <a class="btn"
+               href="<%= request.getContextPath() %>/ProfileForm.jsp">
+                Edit Profile
+            </a>
+
+            <a class="btn secondary"
+               href="<%= request.getContextPath() %>/dashboard">
+                Dashboard
+            </a>
+
+            <form action="<%= request.getContextPath() %>/deleteFreelancer"
+                  method="post"
+                  onsubmit="return confirm('Are you sure you want to delete your account permanently?');">
+
+                <button type="submit" class="btn delete-btn">
+                    Delete Account
+                </button>
+
+            </form>
+
+        </div>
+
     </div>
 
-    <%@ include file="footer.jsp" %>
+</div>
 
 </body>
 </html>
+    
